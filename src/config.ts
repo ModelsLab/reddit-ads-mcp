@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 export type RedditAdsConfig = {
   appId: string;
   appSecret: string;
@@ -12,8 +15,10 @@ export type RedditAdsConfig = {
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): RedditAdsConfig {
-  const appId = env.REDDIT_APP_ID ?? env.REDDIT_CLIENT_ID ?? "";
-  const appSecret = env.REDDIT_APP_SECRET ?? env.REDDIT_CLIENT_SECRET ?? "";
+  const mergedEnv = loadDotEnv(env);
+  const appId = mergedEnv.REDDIT_APP_ID ?? mergedEnv.REDDIT_CLIENT_ID ?? "";
+  const appSecret =
+    mergedEnv.REDDIT_APP_SECRET ?? mergedEnv.REDDIT_CLIENT_SECRET ?? "";
 
   if (!appId || !appSecret) {
     throw new Error(
@@ -24,20 +29,50 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RedditAdsConfi
   return {
     appId,
     appSecret,
-    redirectUri: env.REDDIT_REDIRECT_URI,
-    refreshToken: env.REDDIT_REFRESH_TOKEN,
-    accessToken: env.REDDIT_ACCESS_TOKEN,
+    redirectUri: mergedEnv.REDDIT_REDIRECT_URI,
+    refreshToken: mergedEnv.REDDIT_REFRESH_TOKEN,
+    accessToken: mergedEnv.REDDIT_ACCESS_TOKEN,
     scopes: parseScopes(
-      env.REDDIT_SCOPES ?? "adsread,adsedit,adsconversions,history,read",
+      mergedEnv.REDDIT_SCOPES ?? "adsread,adsedit,adsconversions,history,read",
     ),
     userAgent:
-      env.REDDIT_USER_AGENT ??
-      `mcp:reddit-ads-mcp:v0.1.0 (by /u/${env.REDDIT_USERNAME ?? "unknown"})`,
-    apiBaseUrl: env.REDDIT_ADS_API_BASE_URL ?? "https://ads-api.reddit.com/api/v3",
-    oauthBaseUrl: env.REDDIT_OAUTH_BASE_URL ?? "https://www.reddit.com/api/v1",
+      mergedEnv.REDDIT_USER_AGENT ??
+      `mcp:reddit-ads-mcp:v0.1.0 (by /u/${mergedEnv.REDDIT_USERNAME ?? "unknown"})`,
+    apiBaseUrl:
+      mergedEnv.REDDIT_ADS_API_BASE_URL ?? "https://ads-api.reddit.com/api/v3",
+    oauthBaseUrl:
+      mergedEnv.REDDIT_OAUTH_BASE_URL ?? "https://www.reddit.com/api/v1",
     allowClientCredentialsFallback:
-      env.REDDIT_ALLOW_CLIENT_CREDENTIALS_FALLBACK === "true",
+      mergedEnv.REDDIT_ALLOW_CLIENT_CREDENTIALS_FALLBACK === "true",
   };
+}
+
+function loadDotEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const mergedEnv = { ...env };
+  const envPath = path.resolve(process.cwd(), ".env");
+
+  if (!fs.existsSync(envPath)) {
+    return mergedEnv;
+  }
+
+  for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    if (!line || line.trim().startsWith("#")) {
+      continue;
+    }
+    const index = line.indexOf("=");
+    if (index === -1) {
+      continue;
+    }
+
+    const key = line.slice(0, index).trim();
+    if (!key || key in mergedEnv) {
+      continue;
+    }
+
+    mergedEnv[key] = line.slice(index + 1).trim();
+  }
+
+  return mergedEnv;
 }
 
 function parseScopes(raw: string): string[] {
