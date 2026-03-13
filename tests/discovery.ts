@@ -135,7 +135,12 @@ async function main() {
           path: {
             business_id: businessId,
           },
-          body: {},
+          query: {
+            "page.size": 25,
+          },
+          body: {
+            data: {},
+          },
         },
       })) as ToolResult,
     );
@@ -180,7 +185,14 @@ async function main() {
           path: {
             business_id: businessId,
           },
-          body: {},
+          query: {
+            "page.size": 25,
+          },
+          body: {
+            data: {
+              mode: "ALL",
+            },
+          },
         },
       })) as ToolResult,
     );
@@ -247,9 +259,13 @@ async function main() {
           "reddit_ads_get_ad_account_history",
           {
             path: { ad_account_id: adAccountId },
+            query: {
+              "page.size": 10,
+            },
             body: {
-              page: {
-                size: 10,
+              data: {
+                start_time: "2025-07-28T00:00:00Z",
+                end_time: "2026-03-10T23:00:00Z",
               },
             },
           },
@@ -267,14 +283,16 @@ async function main() {
 
       const reportArgs = {
         path: { ad_account_id: adAccountId },
+        query: {
+          "page.size": 25,
+        },
         body: {
-          starts_at: "2026-03-01T00:00:00Z",
-          ends_at: "2026-03-10T23:59:59Z",
-          breakdowns: ["DATE"],
-          fields: ["IMPRESSIONS", "CLICKS", "SPEND"],
-          time_zone_id: "America/New_York",
-          page: {
-            size: 25,
+          data: {
+            starts_at: "2026-03-01T00:00:00Z",
+            ends_at: "2026-03-10T23:59:59Z",
+            breakdowns: ["DATE"],
+            fields: ["IMPRESSIONS", "CLICKS", "SPEND"],
+            time_zone_id: "America/New_York",
           },
         },
       };
